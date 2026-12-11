@@ -5,7 +5,7 @@
 - npm como gerenciador de pacotes
 - ESLint (config do Next)
 - Estilos com CSS global e CSS Modules (sem Tailwind)
-- Multiplayer em tempo real com Supabase (banco + Realtime)
+- Multiplayer em tempo real com Supabase (Postgres + Realtime)
 
 ## Estrutura de pastas
 
@@ -15,6 +15,9 @@
       game/         regras do jogo em TypeScript puro
       lib/          integração multiplayer (Supabase)
       types/        tipos compartilhados
+    supabase/
+      migrations/   SQL do banco (modelo de dados, RLS e Realtime)
+    scripts/        utilitários (ex.: teste de conexão com o Supabase)
     docs/           documentação do projeto
 
 ## Regras de dependência
@@ -30,5 +33,32 @@
 3. Scripts: `dev`, `build`, `start`, `lint` e `typecheck` (`tsc --noEmit`).
 4. Sem Tailwind, para manter o projeto simples.
 
+## Decisões da Issue 02 — persistência e tempo real
+
+### Solução escolhida
+Supabase: Postgres para persistência e Realtime (`postgres_changes`) para sincronizar os dois jogadores. Sem backend próprio: o navegador fala direto com o Supabase pelo cliente `src/lib/supabase/client.ts`.
+
+### Variáveis de ambiente
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (aceita anon key ou publishable key)
+
+Ficam no `.env.local` (ignorado pelo Git). O repositório versiona apenas o `.env.example`, sem valores.
+
+### Modelo de dados (`supabase/migrations/`)
+- `rooms`: sala com `code` único de 6 caracteres e `status` (`waiting`, `playing`, `finished`).
+- `players`: jogador da sala, com `slot` 1 ou 2 e `nickname`. `unique (room_id, slot)` garante no máximo dois jogadores por sala.
+- `games`: partida com `board` (jsonb, 6x7), `current_turn`, `status` (`in_progress`, `won`, `draw`), `winner_slot` e `move_count`. Uma sala pode ter várias partidas (revanche).
+- `scores`: vitórias por jogador na sala.
+
+### Sincronização e turnos
+- Cada cliente assina mudanças de `games` filtradas por `room_id` (e de `players`/`rooms` para entrada na sala).
+- Uma jogada é um `UPDATE` em `games` (tabuleiro, `current_turn`, `move_count`).
+- Controle de turno: o cliente só joga se `current_turn` for o seu `slot`.
+- Evitar jogada dupla: o `UPDATE` inclui `where move_count = <valor lido>`; se nenhuma linha for alterada, a jogada é descartada e o cliente recarrega o estado.
+- Identidade do jogador: o `id` do jogador fica guardado no navegador (sem login).
+
+### Segurança (limitação conhecida)
+Sem autenticação, as políticas de RLS liberam leitura, inserção e atualização para a chave anônima, e não há `delete`. As regras do jogo são validadas no cliente. Isso é suficiente para o escopo do trabalho, mas não impede um usuário malicioso de adulterar jogadas.
+
 ## Em aberto
-- Arquitetura multiplayer definitiva (modelagem no Supabase, sincronização, controle de turnos): Issue 02.
+- Implementar criação/entrada em sala, jogadas e placar sobre esta base (Issues seguintes).
