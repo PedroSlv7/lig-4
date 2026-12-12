@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import EntrarNaSala from "@/components/EntrarNaSala";
 import SalaEspera from "@/components/SalaEspera";
-import { lerJogadorDaSala } from "@/lib/identidade";
+import { lerJogadorDaSala, salvarJogadorDaSala } from "@/lib/identidade";
 import {
   buscarJogadores,
   buscarSalaPorCodigo,
+  entrarNaSala,
+  ErroEntradaSala,
   observarJogadores,
 } from "@/lib/salas";
 import type { Jogador, Sala } from "@/types/multiplayer";
@@ -58,6 +61,37 @@ export default function TelaSala({ codigo }: { codigo: string }) {
     };
   }, [codigo]);
 
+  // Devolve a mensagem de erro para o formulário, ou null se entrou.
+  async function aoEntrar(apelido: string): Promise<string | null> {
+    try {
+      const { jogador } = await entrarNaSala(
+        codigo,
+        apelido,
+        lerJogadorDaSala(codigo),
+      );
+      salvarJogadorDaSala(codigo, jogador.id);
+      setMeuJogadorId(jogador.id);
+      setJogadores(await buscarJogadores(jogador.room_id));
+      return null;
+    } catch (falha) {
+      if (falha instanceof ErroEntradaSala) {
+        // A sala pode ter completado enquanto a tela estava aberta.
+        if (sala) {
+          try {
+            setJogadores(await buscarJogadores(sala.id));
+          } catch {
+            // Mantém a lista atual.
+          }
+        }
+        return falha.message;
+      }
+      throw falha;
+    }
+  }
+
+  const euSouJogador = jogadores.some((j) => j.id === meuJogadorId);
+  const salaCompleta = jogadores.length >= 2;
+
   return (
     <main className={styles.page}>
       <Link href="/" className={styles.voltar}>
@@ -73,12 +107,17 @@ export default function TelaSala({ codigo }: { codigo: string }) {
       )}
 
       {sala && (
-        <SalaEspera
-          codigo={sala.code}
-          link={`${window.location.origin}/sala/${sala.code}`}
-          jogadores={jogadores}
-          meuJogadorId={meuJogadorId}
-        />
+        <>
+          <SalaEspera
+            codigo={sala.code}
+            link={`${window.location.origin}/sala/${sala.code}`}
+            jogadores={jogadores}
+            meuJogadorId={meuJogadorId}
+          />
+          {!euSouJogador && !salaCompleta && (
+            <EntrarNaSala aoEntrar={aoEntrar} />
+          )}
+        </>
       )}
     </main>
   );

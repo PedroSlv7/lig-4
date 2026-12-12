@@ -8,13 +8,16 @@ const TAMANHO_MAXIMO_APELIDO = 20;
 
 interface MatchActionsProps {
   aoCriar: (apelido: string) => Promise<void>;
+  // Devolve a mensagem de erro para mostrar, ou null quando a entrada deu certo.
+  aoEntrar: (apelido: string, codigo: string) => Promise<string | null>;
 }
 
-export default function MatchActions({ aoCriar }: MatchActionsProps) {
+export default function MatchActions({ aoCriar, aoEntrar }: MatchActionsProps) {
   const [apelido, setApelido] = useState("");
   const [codigo, setCodigo] = useState("");
   const [aviso, setAviso] = useState("");
   const [criando, setCriando] = useState(false);
+  const [entrando, setEntrando] = useState(false);
 
   async function aoCriarPartida() {
     if (apelido.trim().length === 0) {
@@ -32,14 +35,32 @@ export default function MatchActions({ aoCriar }: MatchActionsProps) {
     }
   }
 
-  function aoEntrarNaPartida(evento: FormEvent<HTMLFormElement>) {
+  async function aoEntrarNaPartida(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
+    if (apelido.trim().length === 0) {
+      setAviso("Digite seu apelido para entrar na partida.");
+      return;
+    }
     if (codigo.length < TAMANHO_CODIGO) {
       setAviso(`Digite o código completo, com ${TAMANHO_CODIGO} caracteres.`);
       return;
     }
-    setAviso("Entrar na partida será ligado ao Supabase nas próximas Issues.");
+
+    setAviso("");
+    setEntrando(true);
+    try {
+      const mensagem = await aoEntrar(apelido.trim(), codigo);
+      if (mensagem) {
+        setAviso(mensagem);
+        setEntrando(false);
+      }
+    } catch {
+      setAviso("Não foi possível entrar na partida. Tente novamente.");
+      setEntrando(false);
+    }
   }
+
+  const ocupado = criando || entrando;
 
   return (
     <div className={styles.wrap}>
@@ -62,7 +83,7 @@ export default function MatchActions({ aoCriar }: MatchActionsProps) {
         type="button"
         className={styles.primary}
         onClick={aoCriarPartida}
-        disabled={criando}
+        disabled={ocupado}
       >
         {criando ? "Criando…" : "Criar nova partida"}
       </button>
@@ -92,8 +113,8 @@ export default function MatchActions({ aoCriar }: MatchActionsProps) {
             spellCheck={false}
             maxLength={TAMANHO_CODIGO}
           />
-          <button type="submit" className={styles.secondary}>
-            Entrar
+          <button type="submit" className={styles.secondary} disabled={ocupado}>
+            {entrando ? "Entrando…" : "Entrar"}
           </button>
         </div>
       </form>
