@@ -77,5 +77,15 @@ Sem autenticação, as políticas de RLS liberam leitura, inserção e atualiza�
 - A sala continua em `waiting` até o jogador 2 entrar; a partida não começa antes disso. Registrar o jogador 2 e mudar a sala para `playing` fica para a Issue 05.
 - `src/app/AcoesDaPartida.tsx` liga o `MatchActions` (que não acessa o Supabase) a `criarSala` e redireciona para a sala.
 
+## Decisões da Issue 05 — entrada em sala
+
+- `entrarNaSala(codigo, apelido, jogadorSalvoId)` em `src/lib/salas.ts` valida o código (6 caracteres), busca a sala, recusa sala completa ou fora de `waiting`, registra o jogador 2 (`slot` 2, peças azuis), cria a linha de `scores` e muda a sala para `playing`.
+- Limite de dois jogadores: a checagem no cliente serve só para dar a mensagem; quem garante é `unique (room_id, slot)`. Se dois navegadores tentam ocupar o `slot` 2 ao mesmo tempo, um recebe o erro `23505`, convertido em "Esta sala já está completa."
+- Erros esperados (código inválido, sala inexistente ou completa) usam `ErroEntradaSala`, com mensagem própria para o usuário. Qualquer outro erro vira uma mensagem genérica na interface.
+- Se o navegador já é jogador da sala (id no `localStorage` presente na lista de jogadores), `entrarNaSala` devolve esse jogador sem criar outro. Assim o criador não vira jogador 2 ao digitar o próprio código.
+- Dois caminhos de entrada: tela inicial (apelido + código, `MatchActions` ligado por `AcoesDaPartida`) e link `/sala/CODIGO` (formulário `EntrarNaSala` dentro de `TelaSala`, exibido quando o visitante não é jogador e a sala não está completa).
+- Se a mudança da sala para `playing` falhar, o jogador continua dentro da sala (a falha é ignorada de propósito).
+- Mesma limitação da Issue 04: as inserções não formam uma transação.
+
 ## Em aberto
-- Implementar entrada em sala, jogadas e placar sobre esta base (Issues seguintes).
+- Implementar jogadas, regras e placar sobre esta base (Issues seguintes).

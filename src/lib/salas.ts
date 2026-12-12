@@ -150,3 +150,79 @@ export function observarJogadores(
     void supabase.removeChannel(canal);
   };
 }
+
+const MENSAGEM_SALA_COMPLETA = "Esta sala já está completa.";
+
+// Erro esperado na entrada (código inválido, sala inexistente ou completa).
+// A mensagem já é própria para mostrar ao usuário.
+export class ErroEntradaSala extends Error {}
+
+export interface SalaEntrada {
+  sala: Sala;
+  jogador: Jogador;
+}
+
+// Registra o segundo jogador (slot 2, peças azuis). Se este navegador já é
+// jogador da sala (jogadorSalvoId), devolve esse jogador sem criar outro.
+export async function entrarNaSala(
+  codigoDigitado: string,
+  apelido: string,
+  jogadorSalvoId: string | null,
+): Promise<SalaEntrada> {
+  const codigo = codigoDigitado.trim().toUpperCase();
+  if (codigo.length !== TAMANHO_CODIGO) {
+    throw new ErroEntradaSala(`O código tem ${TAMANHO_CODIGO} caracteres.`);
+  }
+
+  const sala = await buscarSalaPorCodigo(codigo);
+  if (!sala) {
+    throw new ErroEntradaSala(`Sala ${codigo} não encontrada. Confira o código.`);
+  }
+
+  const jogadores = await buscarJogadores(sala.id);
+
+  const existente = jogadores.find((j) => j.id === jogadorSalvoId);
+  if (existente) return { sala, jogador: existente };
+
+  const nickname = apelido.trim();
+  if (nickname.length < 1 || nickname.length > TAMANHO_MAXIMO_APELIDO) {
+    throw new ErroEntradaSala(
+      `Informe um apelido de 1 a ${TAMANHO_MAXIMO_APELIDO} caracteres.`,
+    );
+  }
+
+  if (sala.status !== "waiting" || jogadores.some((j) => j.slot === 2)) {
+    throw new ErroEntradaSala(MENSAGEM_SALA_COMPLETA);
+  }
+
+  const supabase = getSupabase();
+
+  const { data, error } = await supabase
+    .from("players")
+    .insert({ room_id: sala.id, slot: 2, nickname })
+    .select()
+    .single();
+  if (error) {
+    // Outro jogador ocupou o slot 2 entre a leitura e a inserção.
+    if (error.code === ERRO_VALOR_DUPLICADO) {
+      throw new ErroEntradaSala(MENSAGEM_SALA_COMPLETA);
+    }
+    lancarErro("Não foi possível entrar na sala", error);
+  }
+  const jogador = data as Jogador;
+
+  const { error: erroPontuacao } = await supabase
+    .from("scores")
+    .insert({ player_id: jogador.id, room_id: sala.id });
+  if (erroPontuacao) lancarErro("Não foi possível criar o placar", erroPontuacao);
+
+  // Com os dois jogadores, a sala passa a "playing". O jogador já entrou, então
+  // uma falha aqui não impede a entrada.
+  await supabase
+    .from("rooms")
+    .update({ status: "playing" })
+    .eq("id", sala.id)
+    .eq("status", "waiting");
+
+  return { sala: { ...sala, status: "playing" }, jogador };
+}

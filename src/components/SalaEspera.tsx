@@ -25,6 +25,17 @@ export default function SalaEspera({
   const completa = Boolean(jogador1 && jogador2);
   const euSouJogador = jogadores.some((j) => j.id === meuJogadorId);
 
+  let estado: string;
+  if (euSouJogador) {
+    estado = completa
+      ? "Os dois jogadores estão na sala."
+      : "Aguardando o segundo jogador entrar…";
+  } else {
+    estado = completa
+      ? "Esta sala já está completa. Não é possível entrar."
+      : "Informe seu apelido abaixo para entrar na sala.";
+  }
+
   async function copiar(texto: string, descricao: string) {
     try {
       await navigator.clipboard.writeText(texto);
@@ -85,16 +96,8 @@ export default function SalaEspera({
       </ul>
 
       <p className={styles.estado} role="status">
-        {completa
-          ? "Os dois jogadores estão na sala."
-          : "Aguardando o segundo jogador entrar…"}
+        {estado}
       </p>
-
-      {!euSouJogador && !completa && (
-        <p className={styles.aviso}>
-          Entrar nesta sala será ligado na próxima Issue.
-        </p>
-      )}
 
       <p className={styles.aviso} role="status">
         {aviso}
