@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "testar:supabase": "node --env-file=.env.local scripts/testar-supabase.mjs"
+    "testar:supabase": "node --env-file=.env.local scripts/testar-supabase.mjs",
+    "testar:jogadas": "node --experimental-strip-types scripts/testar-jogadas.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

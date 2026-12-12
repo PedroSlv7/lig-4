@@ -96,3 +96,12 @@ Sem autenticação, as políticas de RLS liberam leitura, inserção e atualiza�
 - Com `aoSelecionarColuna`, cada coluna vira um botão (destaque no hover/foco, bloqueada se cheia ou `desabilitado`); sem ela, é só exibição.
 - `BoardPreview` usa o `Board` com um exemplo estático na home.
 - A queda da peça (gravidade) e as regras de vitória ficam para as próximas Issues.
+
+## Queda de peças e validação de jogadas (Issue 07)
+
+- `src/game/jogadas.ts` (TypeScript puro): `encontrarLinhaLivre` acha a posição vazia mais baixa da coluna (linha 0 = topo, linha 5 = base); `validarJogada` devolve o motivo da recusa ou `null`; `jogar` valida e devolve o novo tabuleiro, a linha e a coluna.
+- Ordem das validações: partida encerrada, fora da vez, coluna inexistente, coluna cheia. Cada motivo tem uma mensagem em `MENSAGENS_JOGADA_INVALIDA`.
+- As funções nunca alteram o tabuleiro recebido: em jogada inválida nada muda.
+- Colunas numeradas de 0 a 6 no código (1 a 7 na interface).
+- Teste das regras: `npm run testar:jogadas` (Node com `--experimental-strip-types`, sem dependências novas).
+- Alternar `current_turn`, exibir a vez, gravar a jogada no Supabase e verificar vitória ou empate ficam para as próximas Issues.
