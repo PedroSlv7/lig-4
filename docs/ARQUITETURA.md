@@ -133,3 +133,13 @@ Sem autenticação, as políticas de RLS liberam leitura, inserção e atualiza�
 - Depois do empate não entram novas jogadas: `jogar` recusa com `partida_encerrada`, as colunas do `Board` ficam bloqueadas e o `UPDATE` de `registrarJogada` só vale para partidas `in_progress`.
 - `IndicadorDeVez` mostra "A partida terminou em empate" nos dois navegadores, via `observarPartida`.
 - Teste das regras: `npm run testar:empate` (tabuleiro cheio sem vencedor, uma casa vazia em qualquer posição, cheio com vencedor, partida real de 42 jogadas e recusa de jogadas após o empate).
+
+## Sincronização em tempo real (Issue 11)
+
+- Fonte da verdade: a linha da partida em `games`. Cada navegador lê a partida ao entrar e depois acompanha as mudanças por `observarPartida` (Realtime `postgres_changes` filtrado por `room_id`); nenhum estado do jogo existe só no cliente.
+- Jogadas simultâneas: o `UPDATE` de `registrarJogada` só vale se `move_count`, `current_turn` e `status` ainda forem os lidos. O banco aceita uma jogada; a outra volta sem linha alterada, e a tela recarrega a partida real e avisa o jogador.
+- Ordem: `maisRecente` (em `TelaSala`) descarta leituras atrasadas, comparando `move_count`.
+- Reconexão (`observarPartida` e `src/lib/tempoReal.ts`): o cliente do Supabase reconecta e reassina o canal sozinho, e a cada `SUBSCRIBED` a partida é recarregada. Também é recarregada quando a rede volta (`online`) e quando a aba volta a ficar visível (no celular a conexão costuma cair com a tela apagada). Como reserva, a partida é consultada a cada 4 s enquanto o canal não estiver conectado.
+- Falha ao gravar uma jogada: a resposta pode ter se perdido com a jogada já gravada, então `TelaSala` recarrega a partida e mostra o aviso.
+- `StatusConexao` mostra "Conectando…", "Conectado" ou "Conexão perdida. Reconectando…" (texto e indicador, não só cor).
+- Teste: `npm run testar:tempo-real` usa dois clientes no Supabase real (propagação da jogada, jogadas simultâneas, estado antigo recusado e recuperação após desconexão). Cria uma sala de teste; como não há `delete` no RLS, ela permanece no banco, sem efeito para o jogo.

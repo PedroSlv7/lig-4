@@ -1,0 +1,47 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  width: fit-content;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.conectado .ponto {
+  background: #3ddc84;
+}
+
+.conectando .ponto,
+.reconectando .ponto {
+  background: #ffb020;
+  animation: pulsar 1.2s ease-in-out infinite;
+}
+
+.reconectando {
+  border-color: #ffb020;
+  color: var(--text);
+}
+
+@keyframes pulsar {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ponto {
+    animation: none !important;
+  }
+}

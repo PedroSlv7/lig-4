@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "testar:supabase": "node --env-file=.env.local scripts/testar-supabase.mjs",
+    "testar:tempo-real": "node --env-file=.env.local scripts/testar-tempo-real.mjs",
     "testar:jogadas": "node --experimental-strip-types scripts/testar-jogadas.mjs",
     "testar:vitoria": "node --experimental-strip-types scripts/testar-vitoria.mjs",
     "testar:empate": "node --experimental-strip-types scripts/testar-empate.mjs"

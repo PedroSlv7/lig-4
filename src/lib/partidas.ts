@@ -1,5 +1,7 @@
 import type { Vitoria } from "@/game/vitoria";
 import { getSupabase } from "@/lib/supabase/client";
+import { INTERVALO_CONSULTA_MS, observarRede } from "@/lib/tempoReal";
+import type { EstadoConexao } from "@/types/conexao";
 import type { Partida, SlotJogador, Tabuleiro } from "@/types/multiplayer";
 
 function lancarErro(contexto: string, erro: { message: string }): never {
@@ -54,20 +56,28 @@ export async function registrarJogada(
   return data as Partida | null;
 }
 
-// Avisa a cada mudança da partida da sala. Devolve a função que cancela a
-// assinatura. Ao conectar, recarrega para não perder jogadas feitas entre a
-// primeira leitura e a assinatura.
+// Avisa a cada mudança da partida da sala e o estado da conexão. Devolve a
+// função que cancela tudo. O cliente do Supabase reconecta e reassina o canal
+// sozinho; para não perder jogadas feitas durante a queda, a partida é
+// recarregada ao (re)conectar, quando a rede volta, quando a aba volta a ficar
+// visível e, como reserva, a cada poucos segundos enquanto o canal não estiver
+// conectado.
 export function observarPartida(
   salaId: string,
   aoMudar: (partida: Partida | null) => void,
+  aoMudarConexao: (estado: EstadoConexao) => void = () => {},
 ): () => void {
   const supabase = getSupabase();
+  let ativo = true;
+  let conectado = false;
 
   const recarregar = () => {
     buscarPartidaDaSala(salaId)
-      .then(aoMudar)
+      .then((partida) => {
+        if (ativo) aoMudar(partida);
+      })
       .catch(() => {
-        // Falha pontual de rede: a próxima mudança recarrega a partida.
+        // Falha pontual de rede: a próxima tentativa recarrega a partida.
       });
   };
 
@@ -84,10 +94,41 @@ export function observarPartida(
       recarregar,
     )
     .subscribe((status) => {
-      if (status === "SUBSCRIBED") recarregar();
+      if (!ativo) return;
+      if (status === "SUBSCRIBED") {
+        conectado = true;
+        aoMudarConexao("conectado");
+        recarregar();
+      } else {
+        conectado = false;
+        aoMudarConexao("reconectando");
+      }
     });
 
+  const pararDeObservarRede = observarRede({
+    aoVoltar: () => {
+      if (!ativo) return;
+      recarregar();
+      if (navigator.onLine && supabase.realtime.isConnected()) {
+        conectado = true;
+        aoMudarConexao("conectado");
+      }
+    },
+    aoPerder: () => {
+      if (!ativo) return;
+      conectado = false;
+      aoMudarConexao("reconectando");
+    },
+  });
+
+  const consulta = setInterval(() => {
+    if (!conectado) recarregar();
+  }, INTERVALO_CONSULTA_MS);
+
   return () => {
+    ativo = false;
+    clearInterval(consulta);
+    pararDeObservarRede();
     void supabase.removeChannel(canal);
   };
 }

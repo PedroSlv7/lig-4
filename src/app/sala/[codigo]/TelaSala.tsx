@@ -6,6 +6,7 @@ import Board from "@/components/Board";
 import EntrarNaSala from "@/components/EntrarNaSala";
 import IndicadorDeVez from "@/components/IndicadorDeVez";
 import SalaEspera from "@/components/SalaEspera";
+import StatusConexao from "@/components/StatusConexao";
 import {
   MENSAGENS_JOGADA_INVALIDA,
   jogar,
@@ -25,6 +26,7 @@ import {
   ErroEntradaSala,
   observarJogadores,
 } from "@/lib/salas";
+import type { EstadoConexao } from "@/types/conexao";
 import type { Jogador, Partida, Sala } from "@/types/multiplayer";
 import styles from "./page.module.css";
 
@@ -44,6 +46,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
   const [erro, setErro] = useState("");
   const [avisoJogada, setAvisoJogada] = useState("");
   const [jogando, setJogando] = useState(false);
+  const [conexao, setConexao] = useState<EstadoConexao>("conectando");
 
   useEffect(() => {
     let ativo = true;
@@ -74,9 +77,15 @@ export default function TelaSala({ codigo }: { codigo: string }) {
         pararDeObservar = observarJogadores(encontrada.id, (nova) => {
           if (ativo) setJogadores(nova);
         });
-        pararDeObservarPartida = observarPartida(encontrada.id, (nova) => {
-          if (ativo) setPartida((atual) => maisRecente(atual, nova));
-        });
+        pararDeObservarPartida = observarPartida(
+          encontrada.id,
+          (nova) => {
+            if (ativo) setPartida((atual) => maisRecente(atual, nova));
+          },
+          (estado) => {
+            if (ativo) setConexao(estado);
+          },
+        );
       } catch {
         if (!ativo) return;
         setErro("Não foi possível carregar a sala. Tente novamente.");
@@ -172,7 +181,16 @@ export default function TelaSala({ codigo }: { codigo: string }) {
         setPartida((atual) => maisRecente(atual, recarregada));
       }
     } catch {
-      setAvisoJogada("Não foi possível registrar a jogada. Tente novamente.");
+      setAvisoJogada(
+        "Não foi possível registrar a jogada. Confira a conexão e tente de novo.",
+      );
+      // A resposta pode ter se perdido com a jogada já gravada: confere o estado real.
+      try {
+        const recarregada = await buscarPartidaDaSala(partida.room_id);
+        setPartida((atual) => maisRecente(atual, recarregada));
+      } catch {
+        // Sem rede: a reconexão recarrega a partida.
+      }
     } finally {
       setJogando(false);
     }
@@ -191,6 +209,8 @@ export default function TelaSala({ codigo }: { codigo: string }) {
       {!carregando && !erro && !sala && (
         <p role="alert">Sala {codigo} não encontrada. Confira o código.</p>
       )}
+
+      {sala && <StatusConexao estado={conexao} />}
 
       {sala && !(partida && salaCompleta) && (
         <>
