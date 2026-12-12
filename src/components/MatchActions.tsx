@@ -4,13 +4,32 @@ import { useState, type FormEvent } from "react";
 import styles from "./MatchActions.module.css";
 
 const TAMANHO_CODIGO = 6;
+const TAMANHO_MAXIMO_APELIDO = 20;
 
-export default function MatchActions() {
+interface MatchActionsProps {
+  aoCriar: (apelido: string) => Promise<void>;
+}
+
+export default function MatchActions({ aoCriar }: MatchActionsProps) {
+  const [apelido, setApelido] = useState("");
   const [codigo, setCodigo] = useState("");
   const [aviso, setAviso] = useState("");
+  const [criando, setCriando] = useState(false);
 
-  function aoCriarPartida() {
-    setAviso("Criar partida será ligado ao Supabase nas próximas Issues.");
+  async function aoCriarPartida() {
+    if (apelido.trim().length === 0) {
+      setAviso("Digite seu apelido para criar a partida.");
+      return;
+    }
+
+    setAviso("");
+    setCriando(true);
+    try {
+      await aoCriar(apelido.trim());
+    } catch {
+      setAviso("Não foi possível criar a partida. Tente novamente.");
+      setCriando(false);
+    }
   }
 
   function aoEntrarNaPartida(evento: FormEvent<HTMLFormElement>) {
@@ -24,8 +43,28 @@ export default function MatchActions() {
 
   return (
     <div className={styles.wrap}>
-      <button type="button" className={styles.primary} onClick={aoCriarPartida}>
-        Criar nova partida
+      <div className={styles.form}>
+        <label htmlFor="apelido-jogador" className={styles.label}>
+          Seu apelido
+        </label>
+        <input
+          id="apelido-jogador"
+          className={`${styles.input} ${styles.apelido}`}
+          value={apelido}
+          onChange={(e) => setApelido(e.target.value)}
+          placeholder="Como quer ser chamado"
+          autoComplete="off"
+          maxLength={TAMANHO_MAXIMO_APELIDO}
+        />
+      </div>
+
+      <button
+        type="button"
+        className={styles.primary}
+        onClick={aoCriarPartida}
+        disabled={criando}
+      >
+        {criando ? "Criando…" : "Criar nova partida"}
       </button>
 
       <p className={styles.divider}>ou</p>

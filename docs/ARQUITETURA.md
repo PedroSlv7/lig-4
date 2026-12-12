@@ -60,5 +60,22 @@ Ficam no `.env.local` (ignorado pelo Git). O repositório versiona apenas o `.en
 ### Segurança (limitação conhecida)
 Sem autenticação, as políticas de RLS liberam leitura, inserção e atualização para a chave anônima, e não há `delete`. As regras do jogo são validadas no cliente. Isso é suficiente para o escopo do trabalho, mas não impede um usuário malicioso de adulterar jogadas.
 
+## Decisões da Issue 04 — criação de sala
+
+### Criação (`src/lib/salas.ts`)
+- `criarSala(apelido)` cria, em sequência: a sala (`waiting`), o jogador 1 (`slot` 1, peças vermelhas), a partida com o tabuleiro inicial (valor padrão do banco) e a linha de `scores` do criador.
+- O código tem 6 caracteres de A–Z e 2–9, sem I, O, 0 e 1 (evita confusão ao digitar), gerados com `crypto.getRandomValues`. Se o código já existir (erro `23505` da restrição `unique`), tenta de novo, até 5 vezes.
+- As inserções não são uma transação (o navegador fala direto com o Supabase). Se alguma falhar no meio, pode sobrar uma sala sem jogador; como não há `delete` no RLS, ela fica no banco, sem efeito para o jogo.
+- Recuperação: `buscarSalaPorCodigo` e `buscarSalaPorId`.
+
+### Identidade
+`src/lib/identidade.ts` guarda no `localStorage` o `id` do jogador de cada sala, na chave `lig4:jogador:<CODIGO>`.
+
+### Tela de espera
+- Rota `/sala/[codigo]`: `page.tsx` (servidor) lê o `params` dentro de `<Suspense>`, exigência do Cache Components, e entrega o código para `TelaSala.tsx` (cliente), que carrega a sala e os jogadores.
+- `observarJogadores` assina `INSERT` em `players` filtrado por `room_id` e recarrega a lista ao conectar, para não perder quem entrou entre a leitura e a assinatura.
+- A sala continua em `waiting` até o jogador 2 entrar; a partida não começa antes disso. Registrar o jogador 2 e mudar a sala para `playing` fica para a Issue 05.
+- `src/app/AcoesDaPartida.tsx` liga o `MatchActions` (que não acessa o Supabase) a `criarSala` e redireciona para a sala.
+
 ## Em aberto
-- Implementar criação/entrada em sala, jogadas e placar sobre esta base (Issues seguintes).
+- Implementar entrada em sala, jogadas e placar sobre esta base (Issues seguintes).

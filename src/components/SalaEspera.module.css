@@ -1,0 +1,86 @@
+.sala {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.titulo {
+  font-size: 1.125rem;
+}
+
+.rotulo {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.codigo {
+  font-size: clamp(2rem, 9vw, 3rem);
+  font-weight: 700;
+  letter-spacing: 0.25em;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.botao {
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao:hover {
+  filter: brightness(1.15);
+}
+
+.botao:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.link {
+  font-size: 0.85rem;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.jogadores {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.jogador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.peca {
+  display: block;
+  width: 20px;
+  flex-shrink: 0;
+}
+
+.estado {
+  font-weight: 600;
+}
+
+.aviso {
+  min-height: 1.4em;
+  font-size: 0.9rem;
+  color: var(--muted);
+}

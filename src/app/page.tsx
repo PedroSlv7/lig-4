@@ -1,6 +1,6 @@
 import BoardPreview from "@/components/BoardPreview";
 import Disc from "@/components/Disc";
-import MatchActions from "@/components/MatchActions";
+import AcoesDaPartida from "./AcoesDaPartida";
 import styles from "./page.module.css";
 
 export default function Home() {
@@ -27,7 +27,7 @@ export default function Home() {
             <h2 id="titulo-partida" className={styles.sectionTitle}>
               Jogar
             </h2>
-            <MatchActions />
+            <AcoesDaPartida />
           </section>
 
           <section className={styles.card} aria-labelledby="titulo-regras">
