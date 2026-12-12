@@ -6,7 +6,11 @@ import Board from "@/components/Board";
 import EntrarNaSala from "@/components/EntrarNaSala";
 import IndicadorDeVez from "@/components/IndicadorDeVez";
 import SalaEspera from "@/components/SalaEspera";
-import { MENSAGENS_JOGADA_INVALIDA, jogar } from "@/game";
+import {
+  MENSAGENS_JOGADA_INVALIDA,
+  jogar,
+  verificarVitoria,
+} from "@/game";
 import { lerJogadorDaSala, salvarJogadorDaSala } from "@/lib/identidade";
 import {
   buscarPartidaDaSala,
@@ -141,6 +145,9 @@ export default function TelaSala({ codigo }: { codigo: string }) {
       return;
     }
 
+    // Depois de cada jogada válida, confere se alguém completou quatro em linha.
+    const vitoria = verificarVitoria(resultado.tabuleiro);
+
     setJogando(true);
     setAvisoJogada("");
     try {
@@ -148,6 +155,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
         partida,
         resultado.tabuleiro,
         resultado.proximaVez,
+        vitoria,
       );
       if (atualizada) {
         setPartida((atual) => maisRecente(atual, atualizada));
@@ -200,6 +208,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
             jogadores={jogadores}
             vezDe={partida.current_turn}
             emAndamento={emAndamento}
+            vencedor={partida.status === "won" ? partida.winner_slot : null}
             meuJogadorId={meuJogadorId}
           />
           <Board

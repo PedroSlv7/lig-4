@@ -10,6 +10,7 @@ interface IndicadorDeVezProps {
   jogadores: Jogador[];
   vezDe: SlotJogador;
   emAndamento: boolean;
+  vencedor: SlotJogador | null;
   meuJogadorId: string | null;
 }
 
@@ -17,6 +18,7 @@ export default function IndicadorDeVez({
   jogadores,
   vezDe,
   emAndamento,
+  vencedor,
   meuJogadorId,
 }: IndicadorDeVezProps) {
   const meuSlot = jogadores.find((j) => j.id === meuJogadorId)?.slot ?? null;
@@ -24,7 +26,15 @@ export default function IndicadorDeVez({
     jogadores.find((j) => j.slot === vezDe)?.nickname ?? `Jogador ${vezDe}`;
 
   let mensagem: string;
-  if (!emAndamento) {
+  if (vencedor !== null) {
+    const nomeDoVencedor =
+      jogadores.find((j) => j.slot === vencedor)?.nickname ??
+      `Jogador ${vencedor}`;
+    mensagem =
+      meuSlot === vencedor
+        ? "Você venceu a partida!"
+        : `${nomeDoVencedor} (${COR_DO_JOGADOR[vencedor]}) venceu a partida.`;
+  } else if (!emAndamento) {
     mensagem = "A partida terminou.";
   } else if (meuSlot === vezDe) {
     mensagem = "É a sua vez! Escolha uma coluna.";
@@ -54,6 +64,7 @@ export default function IndicadorDeVez({
                 {COR_DO_JOGADOR[slot]})
                 {jogador && jogador.id === meuJogadorId ? " — você" : ""}
                 {ativo ? " · na vez" : ""}
+                {vencedor === slot ? " · venceu" : ""}
               </span>
             </li>
           );
