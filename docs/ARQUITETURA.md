@@ -89,3 +89,10 @@ Sem autenticação, as políticas de RLS liberam leitura, inserção e atualiza�
 
 ## Em aberto
 - Implementar jogadas, regras e placar sobre esta base (Issues seguintes).
+
+## Tabuleiro (Issue 06)
+
+- `src/components/Board.tsx`: tabuleiro 7 colunas x 6 linhas (42 espaços), recebe `Tabuleiro` (matriz 6x7 de `0 | 1 | 2`); jogador 1 = vermelha, jogador 2 = azul.
+- Com `aoSelecionarColuna`, cada coluna vira um botão (destaque no hover/foco, bloqueada se cheia ou `desabilitado`); sem ela, é só exibição.
+- `BoardPreview` usa o `Board` com um exemplo estático na home.
+- A queda da peça (gravidade) e as regras de vitória ficam para as próximas Issues.
