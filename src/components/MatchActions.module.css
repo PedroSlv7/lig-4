@@ -79,3 +79,16 @@
   font-size: 0.9rem;
   color: var(--muted);
 }
+
+.apelido {
+  flex: none;
+  font-size: 1rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  filter: none;
+}
