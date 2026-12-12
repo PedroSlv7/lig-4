@@ -105,3 +105,13 @@ Sem autenticação, as políticas de RLS liberam leitura, inserção e atualiza�
 - Colunas numeradas de 0 a 6 no código (1 a 7 na interface).
 - Teste das regras: `npm run testar:jogadas` (Node com `--experimental-strip-types`, sem dependências novas).
 - Alternar `current_turn`, exibir a vez, gravar a jogada no Supabase e verificar vitória ou empate ficam para as próximas Issues.
+
+## Alternância de turnos e identificação dos jogadores (Issue 08)
+
+- `src/game/jogadas.ts`: `JOGADOR_INICIAL` (1, vermelho), `proximoJogador` e `COR_DO_JOGADOR`. `jogar` devolve `proximaVez` (o outro jogador) em jogada válida; em jogada recusada não há `proximaVez` e a vez não muda.
+- O vermelho sempre começa: o padrão de `games.current_turn` é 1 (coberto por `npm run testar:jogadas`).
+- Cada peça guarda o `slot` de quem jogou (1 = vermelho, 2 = azul), então toda jogada fica associada ao jogador.
+- `src/lib/partidas.ts`: `buscarPartidaDaSala`, `registrarJogada` e `observarPartida`. O `UPDATE` de `games` só vale se `move_count`, `current_turn` e `status` ainda forem os lidos; se nenhuma linha for alterada, a jogada é descartada e a tela recarrega a partida. Isso impede jogada dupla mesmo com dois cliques ou dois dispositivos.
+- `src/components/IndicadorDeVez.tsx`: mostra os dois jogadores com a cor, "você" e de quem é a vez (texto + destaque, não só cor).
+- `TelaSala.tsx`: com os dois jogadores na sala, mostra indicador e tabuleiro. As colunas ficam bloqueadas fora da vez do jogador; quem não é jogador só acompanha.
+- `observarPartida` é o mínimo para os dois navegadores verem a alternância. Reconexão e tratamento de conflitos ficam para a Issue 11; vitória e empate para as Issues 09 e 10.

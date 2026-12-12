@@ -1,5 +1,6 @@
-// Queda de peças e validação de jogadas. TypeScript puro: sem React, Next
-// ou Supabase. Nenhuma função aqui altera o tabuleiro recebido.
+// Queda de peças, validação de jogadas e alternância de turnos. TypeScript
+// puro: sem React, Next ou Supabase. Nenhuma função aqui altera o tabuleiro
+// recebido.
 import type {
   SlotJogador,
   StatusPartida,
@@ -8,6 +9,18 @@ import type {
 
 export const COLUNAS = 7;
 export const LINHAS = 6;
+
+// O jogador 1 (vermelho) sempre começa; a vez alterna a cada jogada válida.
+export const JOGADOR_INICIAL: SlotJogador = 1;
+
+export const COR_DO_JOGADOR: Record<SlotJogador, string> = {
+  1: "vermelho",
+  2: "azul",
+};
+
+export function proximoJogador(jogador: SlotJogador): SlotJogador {
+  return jogador === 1 ? 2 : 1;
+}
 
 export type MotivoJogadaInvalida =
   | "partida_encerrada"
@@ -29,7 +42,13 @@ export interface EstadoDaPartida {
 }
 
 export type ResultadoJogada =
-  | { valida: true; tabuleiro: Tabuleiro; linha: number; coluna: number }
+  | {
+      valida: true;
+      tabuleiro: Tabuleiro;
+      linha: number;
+      coluna: number;
+      proximaVez: SlotJogador;
+    }
   | { valida: false; motivo: MotivoJogadaInvalida };
 
 function colunaExiste(coluna: number): boolean {
@@ -64,7 +83,8 @@ export function validarJogada(
   return null;
 }
 
-// Valida e solta a peça na posição livre mais baixa da coluna (0 a 6).
+// Valida e solta a peça na posição livre mais baixa da coluna (0 a 6). A peça
+// recebe o valor do jogador e a vez passa para o outro (proximaVez).
 // Em jogada inválida o tabuleiro original não muda e nenhum novo é criado.
 export function jogar(
   estado: EstadoDaPartida,
@@ -78,5 +98,11 @@ export function jogar(
   const tabuleiro = estado.tabuleiro.map((l) => [...l]);
   tabuleiro[linha][coluna] = jogador;
 
-  return { valida: true, tabuleiro, linha, coluna };
+  return {
+    valida: true,
+    tabuleiro,
+    linha,
+    coluna,
+    proximaVez: proximoJogador(jogador),
+  };
 }
