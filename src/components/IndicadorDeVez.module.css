@@ -1,0 +1,43 @@
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.jogadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+}
+
+.jogador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 200px;
+  padding: 10px 12px;
+  color: var(--muted);
+  border: 2px solid transparent;
+  border-radius: 12px;
+}
+
+.ativo {
+  color: var(--text);
+  background: var(--bg);
+  border-color: var(--text);
+}
+
+.peca {
+  display: block;
+  width: 24px;
+  flex-shrink: 0;
+}
+
+.mensagem {
+  font-weight: 700;
+}
