@@ -21,7 +21,8 @@ export async function buscarPartidaDaSala(
   return data as Partida | null;
 }
 
-// Grava a jogada e passa a vez. Se a jogada completou quatro em linha
+// Grava a jogada e passa a vez. Se o tabuleiro ficou cheio sem vencedor
+// (empate), grava status "draw" e winner_slot nulo. Se a jogada completou quatro em linha
 // (vitoria), grava também status "won" e o vencedor (winner_slot), na mesma
 // atualização: o banco exige os dois juntos. O UPDATE só vale se a partida
 // ainda estiver como o cliente a leu (move_count, current_turn e status). Se
@@ -31,6 +32,7 @@ export async function registrarJogada(
   tabuleiro: Tabuleiro,
   proximaVez: SlotJogador,
   vitoria: Vitoria | null = null,
+  empate = false,
 ): Promise<Partida | null> {
   const { data, error } = await getSupabase()
     .from("games")
@@ -38,7 +40,7 @@ export async function registrarJogada(
       board: tabuleiro,
       current_turn: proximaVez,
       move_count: partida.move_count + 1,
-      status: vitoria ? "won" : "in_progress",
+      status: vitoria ? "won" : empate ? "draw" : "in_progress",
       winner_slot: vitoria ? vitoria.vencedor : null,
       updated_at: new Date().toISOString(),
     })

@@ -124,4 +124,12 @@ Sem autenticação, as políticas de RLS liberam leitura, inserção e atualiza�
 - Depois da vitória não entram novas jogadas: `jogar` recusa com `partida_encerrada`, as colunas do `Board` ficam bloqueadas e o `UPDATE` de `registrarJogada` só vale para partidas `in_progress`.
 - `IndicadorDeVez` mostra quem venceu ("Você venceu a partida!" ou o apelido e a cor do vencedor) nos dois navegadores, via `observarPartida`.
 - Teste das regras: `npm run testar:vitoria` (todas as posições possíveis nas quatro direções, sem falso positivo em 3 peças ou sequência quebrada, partidas reais e recusa de jogadas após a vitória).
-- Empate, destaque visual das quatro peças, placar (`scores`) e `rooms.status = 'finished'` ficam para as próximas Issues.
+- Destaque visual das quatro peças, placar (`scores`) e `rooms.status = 'finished'` ficam para as próximas Issues.
+
+## Detecção de empate (Issue 10)
+
+- `src/game/empate.ts` (TypeScript puro): `tabuleiroCheio(tabuleiro)` confere se as 42 casas estão ocupadas e `verificarEmpate(tabuleiro, vitoria)` só devolve `true` com o tabuleiro cheio **e** sem vitória. Se a última peça completa quatro em linha, a partida é vitória, mesmo com o tabuleiro cheio.
+- Depois de cada jogada válida, `TelaSala` calcula `vitoria` e `empate` e passa os dois a `registrarJogada`, que grava `status = 'draw'` e `winner_slot` nulo na mesma atualização da jogada. O `check` do banco aceita, porque só exige `winner_slot` quando o status é `won`.
+- Depois do empate não entram novas jogadas: `jogar` recusa com `partida_encerrada`, as colunas do `Board` ficam bloqueadas e o `UPDATE` de `registrarJogada` só vale para partidas `in_progress`.
+- `IndicadorDeVez` mostra "A partida terminou em empate" nos dois navegadores, via `observarPartida`.
+- Teste das regras: `npm run testar:empate` (tabuleiro cheio sem vencedor, uma casa vazia em qualquer posição, cheio com vencedor, partida real de 42 jogadas e recusa de jogadas após o empate).

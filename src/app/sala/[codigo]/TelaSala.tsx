@@ -9,6 +9,7 @@ import SalaEspera from "@/components/SalaEspera";
 import {
   MENSAGENS_JOGADA_INVALIDA,
   jogar,
+  verificarEmpate,
   verificarVitoria,
 } from "@/game";
 import { lerJogadorDaSala, salvarJogadorDaSala } from "@/lib/identidade";
@@ -145,8 +146,10 @@ export default function TelaSala({ codigo }: { codigo: string }) {
       return;
     }
 
-    // Depois de cada jogada válida, confere se alguém completou quatro em linha.
+    // Depois de cada jogada válida, confere se alguém completou quatro em linha
+    // ou se o tabuleiro encheu sem vencedor (empate).
     const vitoria = verificarVitoria(resultado.tabuleiro);
+    const empate = verificarEmpate(resultado.tabuleiro, vitoria);
 
     setJogando(true);
     setAvisoJogada("");
@@ -156,6 +159,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
         resultado.tabuleiro,
         resultado.proximaVez,
         vitoria,
+        empate,
       );
       if (atualizada) {
         setPartida((atual) => maisRecente(atual, atualizada));
@@ -209,6 +213,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
             vezDe={partida.current_turn}
             emAndamento={emAndamento}
             vencedor={partida.status === "won" ? partida.winner_slot : null}
+            empate={partida.status === "draw"}
             meuJogadorId={meuJogadorId}
           />
           <Board
