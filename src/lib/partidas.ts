@@ -1,3 +1,4 @@
+import type { Vitoria } from "@/game/vitoria";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Partida, SlotJogador, Tabuleiro } from "@/types/multiplayer";
 
@@ -20,13 +21,16 @@ export async function buscarPartidaDaSala(
   return data as Partida | null;
 }
 
-// Grava a jogada e passa a vez. O UPDATE só vale se a partida ainda estiver
-// como o cliente a leu (move_count, current_turn e status). Se outra jogada
-// chegou antes, nenhuma linha é alterada e a função devolve null.
+// Grava a jogada e passa a vez. Se a jogada completou quatro em linha
+// (vitoria), grava também status "won" e o vencedor (winner_slot), na mesma
+// atualização: o banco exige os dois juntos. O UPDATE só vale se a partida
+// ainda estiver como o cliente a leu (move_count, current_turn e status). Se
+// outra jogada chegou antes, nenhuma linha é alterada e a função devolve null.
 export async function registrarJogada(
   partida: Partida,
   tabuleiro: Tabuleiro,
   proximaVez: SlotJogador,
+  vitoria: Vitoria | null = null,
 ): Promise<Partida | null> {
   const { data, error } = await getSupabase()
     .from("games")
@@ -34,6 +38,8 @@ export async function registrarJogada(
       board: tabuleiro,
       current_turn: proximaVez,
       move_count: partida.move_count + 1,
+      status: vitoria ? "won" : "in_progress",
+      winner_slot: vitoria ? vitoria.vencedor : null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", partida.id)

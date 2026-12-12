@@ -115,3 +115,13 @@ Sem autenticação, as políticas de RLS liberam leitura, inserção e atualiza�
 - `src/components/IndicadorDeVez.tsx`: mostra os dois jogadores com a cor, "você" e de quem é a vez (texto + destaque, não só cor).
 - `TelaSala.tsx`: com os dois jogadores na sala, mostra indicador e tabuleiro. As colunas ficam bloqueadas fora da vez do jogador; quem não é jogador só acompanha.
 - `observarPartida` é o mínimo para os dois navegadores verem a alternância. Reconexão e tratamento de conflitos ficam para a Issue 11; vitória e empate para as Issues 09 e 10.
+
+## Detecção de vitória (Issue 09)
+
+- `src/game/vitoria.ts` (TypeScript puro): `verificarVitoria(tabuleiro)` procura quatro peças consecutivas do mesmo jogador na horizontal, na vertical e nas duas diagonais. Devolve `{ vencedor, celulas }` (o jogador e as quatro posições da sequência) ou `null`. Não altera o tabuleiro recebido.
+- Depois de cada jogada válida, `TelaSala` chama `verificarVitoria` no tabuleiro novo e passa o resultado a `registrarJogada`.
+- `registrarJogada` grava `status = 'won'` e `winner_slot` na mesma atualização da jogada (o banco exige os dois juntos: `check ((status = 'won') = (winner_slot is not null))`). Sem vitória, grava `in_progress` e `winner_slot` nulo.
+- Depois da vitória não entram novas jogadas: `jogar` recusa com `partida_encerrada`, as colunas do `Board` ficam bloqueadas e o `UPDATE` de `registrarJogada` só vale para partidas `in_progress`.
+- `IndicadorDeVez` mostra quem venceu ("Você venceu a partida!" ou o apelido e a cor do vencedor) nos dois navegadores, via `observarPartida`.
+- Teste das regras: `npm run testar:vitoria` (todas as posições possíveis nas quatro direções, sem falso positivo em 3 peças ou sequência quebrada, partidas reais e recusa de jogadas após a vitória).
+- Empate, destaque visual das quatro peças, placar (`scores`) e `rooms.status = 'finished'` ficam para as próximas Issues.
