@@ -1,0 +1,63 @@
+.tabuleiro {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(2px, 1vw, 6px);
+  width: min(100%, 440px);
+  padding: clamp(6px, 2vw, 14px);
+  background: var(--board);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+.coluna {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(2px, 0.8vw, 4px);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  transition: background 120ms ease;
+}
+
+.celulas {
+  display: grid;
+  grid-template-rows: repeat(6, auto);
+  gap: clamp(4px, 1.5vw, 8px);
+}
+
+.celula {
+  display: block;
+  min-width: 0;
+}
+
+.interativa {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.interativa:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+.interativa:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+@media (hover: hover) {
+  .interativa:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+.interativa:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
