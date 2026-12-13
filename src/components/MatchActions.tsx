@@ -111,7 +111,6 @@ export default function MatchActions({ aoCriar, aoEntrar }: MatchActionsProps) {
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            maxLength={TAMANHO_CODIGO}
           />
           <button type="submit" className={styles.secondary} disabled={ocupado}>
             {entrando ? "Entrando…" : "Entrar"}

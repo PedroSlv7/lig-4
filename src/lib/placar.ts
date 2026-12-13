@@ -1,7 +1,9 @@
 import { getSupabase } from "@/lib/supabase/client";
+import { INTERVALO_CONSULTA_MS, observarRede } from "@/lib/tempoReal";
 import type { Pontuacao } from "@/types/multiplayer";
 
 const TENTATIVAS_DE_SOMA = 5;
+let contadorCanalPlacar = 0;
 
 function lancarErro(contexto: string, erro: { message: string }): never {
   throw new Error(`${contexto}: ${erro.message}`);
@@ -48,6 +50,7 @@ export function observarPlacar(
 ): () => void {
   const supabase = getSupabase();
   let ativo = true;
+  let conectado = false;
 
   const recarregar = () => {
     buscarPlacar(salaId)
@@ -58,7 +61,7 @@ export function observarPlacar(
   };
 
   const canal = supabase
-    .channel(`placar-${salaId}`)
+    .channel(`placar-${salaId}-${++contadorCanalPlacar}`)
     .on(
       "postgres_changes",
       {
@@ -70,11 +73,32 @@ export function observarPlacar(
       recarregar,
     )
     .subscribe((status) => {
-      if (status === "SUBSCRIBED") recarregar();
+      if (!ativo) return;
+      if (status === "SUBSCRIBED") {
+        conectado = true;
+        recarregar();
+      } else {
+        conectado = false;
+      }
     });
+
+  const pararDeObservarRede = observarRede({
+    aoVoltar: () => {
+      if (ativo) recarregar();
+    },
+    aoPerder: () => {
+      conectado = false;
+    },
+  });
+
+  const consulta = setInterval(() => {
+    if (!conectado) recarregar();
+  }, INTERVALO_CONSULTA_MS);
 
   return () => {
     ativo = false;
+    clearInterval(consulta);
+    pararDeObservarRede();
     void supabase.removeChannel(canal);
   };
 }

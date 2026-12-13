@@ -1,5 +1,8 @@
 import { getSupabase } from "@/lib/supabase/client";
+import { INTERVALO_CONSULTA_MS, observarRede } from "@/lib/tempoReal";
 import type { Jogador, Partida, Sala } from "@/types/multiplayer";
+
+let contadorCanalJogadores = 0;
 
 export const TAMANHO_CODIGO = 6;
 export const TAMANHO_MAXIMO_APELIDO = 20;
@@ -114,24 +117,28 @@ export async function buscarJogadores(salaId: string): Promise<Jogador[]> {
 }
 
 // Avisa sempre que alguém entra na sala. Devolve a função que cancela a
-// assinatura. Ao conectar, recarrega a lista para não perder quem entrou
-// entre a primeira leitura e a assinatura.
+// assinatura. Ao conectar (e ao voltar a rede/aba), recarrega a lista para não
+// perder quem entrou entre a primeira leitura e a assinatura.
 export function observarJogadores(
   salaId: string,
   aoMudar: (jogadores: Jogador[]) => void,
 ): () => void {
   const supabase = getSupabase();
+  let ativo = true;
+  let conectado = false;
 
   const recarregar = () => {
     buscarJogadores(salaId)
-      .then(aoMudar)
+      .then((lista) => {
+        if (ativo) aoMudar(lista);
+      })
       .catch(() => {
         // Falha pontual de rede: a próxima mudança recarrega a lista.
       });
   };
 
   const canal = supabase
-    .channel(`jogadores-${salaId}`)
+    .channel(`jogadores-${salaId}-${++contadorCanalJogadores}`)
     .on(
       "postgres_changes",
       {
@@ -143,10 +150,32 @@ export function observarJogadores(
       recarregar,
     )
     .subscribe((status) => {
-      if (status === "SUBSCRIBED") recarregar();
+      if (!ativo) return;
+      if (status === "SUBSCRIBED") {
+        conectado = true;
+        recarregar();
+      } else {
+        conectado = false;
+      }
     });
 
+  const pararDeObservarRede = observarRede({
+    aoVoltar: () => {
+      if (ativo) recarregar();
+    },
+    aoPerder: () => {
+      conectado = false;
+    },
+  });
+
+  const consulta = setInterval(() => {
+    if (!conectado) recarregar();
+  }, INTERVALO_CONSULTA_MS);
+
   return () => {
+    ativo = false;
+    clearInterval(consulta);
+    pararDeObservarRede();
     void supabase.removeChannel(canal);
   };
 }

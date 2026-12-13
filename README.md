@@ -20,6 +20,8 @@ Abra http://localhost:3000 no navegador.
 - `npm run start`: roda o build de produção
 - `npm run lint`: verifica o código com ESLint
 - `npm run typecheck`: verifica os tipos com TypeScript
+- `npm run testar:jogadas`, `testar:vitoria`, `testar:empate`, `testar:fluxo`: testes locais das regras e ordenação de estado
+- `npm run testar:supabase`, `testar:tempo-real`, `testar:completo`: testes de integração e sincronização em dois clientes contra o Supabase (exigem `.env.local`)
 
 ## Documentação
 - [Arquitetura](docs/ARQUITETURA.md)
