@@ -16,6 +16,7 @@ import {
 import { lerJogadorDaSala, salvarJogadorDaSala } from "@/lib/identidade";
 import {
   buscarPartidaDaSala,
+  iniciarNovaPartida,
   observarPartida,
   registrarJogada,
 } from "@/lib/partidas";
@@ -33,7 +34,10 @@ import styles from "./page.module.css";
 // Evita que uma leitura atrasada sobrescreva um estado mais novo.
 function maisRecente(atual: Partida | null, nova: Partida | null) {
   if (!nova) return atual;
-  if (!atual || atual.id !== nova.id) return nova;
+  if (!atual) return nova;
+  if (atual.id !== nova.id) {
+    return nova.created_at > atual.created_at ? nova : atual;
+  }
   return nova.move_count >= atual.move_count ? nova : atual;
 }
 
@@ -47,6 +51,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
   const [avisoJogada, setAvisoJogada] = useState("");
   const [jogando, setJogando] = useState(false);
   const [conexao, setConexao] = useState<EstadoConexao>("conectando");
+  const [reiniciando, setReiniciando] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -196,6 +201,20 @@ export default function TelaSala({ codigo }: { codigo: string }) {
     }
   }
 
+  async function aoJogarNovamente() {
+    if (!partida || !euSouJogador || reiniciando) return;
+    setReiniciando(true);
+    setAvisoJogada("");
+    try {
+      const nova = await iniciarNovaPartida(partida.room_id);
+      setPartida((atual) => maisRecente(atual, nova));
+    } catch {
+      setAvisoJogada("Não foi possível iniciar uma nova partida. Tente de novo.");
+    } finally {
+      setReiniciando(false);
+    }
+  }
+
   return (
     <main className={styles.page}>
       <Link href="/" className={styles.voltar}>
@@ -241,6 +260,16 @@ export default function TelaSala({ codigo }: { codigo: string }) {
             aoSelecionarColuna={euSouJogador ? aoSelecionarColuna : undefined}
             desabilitado={!minhaVez || jogando}
           />
+          {euSouJogador && partida.status !== "in_progress" && (
+            <button
+              type="button"
+              className={styles.novaPartida}
+              onClick={aoJogarNovamente}
+              disabled={reiniciando}
+            >
+              {reiniciando ? "Iniciando…" : "Jogar novamente"}
+            </button>
+          )}
           {avisoJogada && <p role="alert">{avisoJogada}</p>}
         </>
       )}
