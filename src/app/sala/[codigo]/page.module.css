@@ -17,3 +17,20 @@
 .voltar:hover {
   color: var(--text);
 }
+
+.novaPartida {
+  align-self: center;
+  padding: 12px 24px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--text);
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.novaPartida:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

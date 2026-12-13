@@ -132,3 +132,16 @@ export function observarPartida(
     void supabase.removeChannel(canal);
   };
 }
+
+export async function iniciarNovaPartida(salaId: string): Promise<Partida> {
+  const atual = await buscarPartidaDaSala(salaId);
+  if (atual && atual.status === "in_progress") return atual;
+
+  const { data, error } = await getSupabase()
+    .from("games")
+    .insert({ room_id: salaId })
+    .select()
+    .single();
+  if (error) lancarErro("Não foi possível iniciar uma nova partida", error);
+  return data as Partida;
+}
