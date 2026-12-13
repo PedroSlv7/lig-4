@@ -21,6 +21,7 @@ import {
   registrarJogada,
 } from "@/lib/partidas";
 import { observarPlacar, somarVitoria } from "@/lib/placar";
+import { observarPresenca } from "@/lib/presenca";
 import {
   buscarJogadores,
   buscarSalaPorCodigo,
@@ -59,6 +60,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
   const [conexao, setConexao] = useState<EstadoConexao>("conectando");
   const [reiniciando, setReiniciando] = useState(false);
   const [placar, setPlacar] = useState<Pontuacao[]>([]);
+  const [online, setOnline] = useState<string[]>([]);
 
   useEffect(() => {
     let ativo = true;
@@ -154,6 +156,19 @@ export default function TelaSala({ codigo }: { codigo: string }) {
   const minhaVez = Boolean(
     meuJogador && partida && emAndamento && partida.current_turn === meuJogador.slot,
   );
+  const oponente =
+    jogadores.find((j) => meuJogador && j.slot !== meuJogador.slot) ?? null;
+  const euOnline = meuJogador !== null && online.includes(meuJogador.id);
+  const oponenteDesconectado = Boolean(
+    salaCompleta && oponente && euOnline && !online.includes(oponente.id),
+  );
+  const salaId = sala?.id ?? null;
+  const meuId = meuJogador?.id ?? null;
+
+  useEffect(() => {
+    if (!salaId || !meuId) return;
+    return observarPresenca(salaId, meuId, setOnline);
+  }, [salaId, meuId]);
 
   async function aoSelecionarColuna(coluna: number) {
     if (!partida || !meuJogador || jogando) return;
@@ -280,10 +295,16 @@ export default function TelaSala({ codigo }: { codigo: string }) {
             meuJogadorId={meuJogadorId}
             placar={placar}
           />
+          {oponenteDesconectado && (
+            <p role="status" className={styles.aviso}>
+              {oponente?.nickname} está desconectado. A partida fica em pausa
+              até ele voltar.
+            </p>
+          )}
           <Board
             tabuleiro={partida.board}
             aoSelecionarColuna={euSouJogador ? aoSelecionarColuna : undefined}
-            desabilitado={!minhaVez || jogando}
+            desabilitado={!minhaVez || jogando || oponenteDesconectado}
           />
           {euSouJogador && partida.status !== "in_progress" && (
             <button
