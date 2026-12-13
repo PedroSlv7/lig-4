@@ -20,6 +20,7 @@ import {
   observarPartida,
   registrarJogada,
 } from "@/lib/partidas";
+import { somarVitoria } from "@/lib/placar";
 import {
   buscarJogadores,
   buscarSalaPorCodigo,
@@ -177,6 +178,18 @@ export default function TelaSala({ codigo }: { codigo: string }) {
       );
       if (atualizada) {
         setPartida((atual) => maisRecente(atual, atualizada));
+        if (
+          atualizada.status === "won" &&
+          atualizada.winner_slot === meuJogador.slot
+        ) {
+          try {
+            await somarVitoria(meuJogador.id);
+          } catch {
+            setAvisoJogada(
+              "Você venceu, mas não foi possível atualizar o placar.",
+            );
+          }
+        }
       } else {
         // Outra jogada chegou antes: recarrega o estado real da partida.
         setAvisoJogada(
