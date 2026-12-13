@@ -20,6 +20,7 @@ import {
   observarPartida,
   registrarJogada,
 } from "@/lib/partidas";
+import { observarPlacar, somarVitoria } from "@/lib/placar";
 import {
   buscarJogadores,
   buscarSalaPorCodigo,
@@ -28,7 +29,12 @@ import {
   observarJogadores,
 } from "@/lib/salas";
 import type { EstadoConexao } from "@/types/conexao";
-import type { Jogador, Partida, Sala } from "@/types/multiplayer";
+import type {
+  Jogador,
+  Partida,
+  Pontuacao,
+  Sala,
+} from "@/types/multiplayer";
 import styles from "./page.module.css";
 
 // Evita que uma leitura atrasada sobrescreva um estado mais novo.
@@ -52,11 +58,13 @@ export default function TelaSala({ codigo }: { codigo: string }) {
   const [jogando, setJogando] = useState(false);
   const [conexao, setConexao] = useState<EstadoConexao>("conectando");
   const [reiniciando, setReiniciando] = useState(false);
+  const [placar, setPlacar] = useState<Pontuacao[]>([]);
 
   useEffect(() => {
     let ativo = true;
     let pararDeObservar = () => {};
     let pararDeObservarPartida = () => {};
+    let pararDeObservarPlacar = () => {};
 
     async function carregar() {
       try {
@@ -82,6 +90,9 @@ export default function TelaSala({ codigo }: { codigo: string }) {
         pararDeObservar = observarJogadores(encontrada.id, (nova) => {
           if (ativo) setJogadores(nova);
         });
+        pararDeObservarPlacar = observarPlacar(encontrada.id, (novo) => {
+          if (ativo) setPlacar(novo);
+        });
         pararDeObservarPartida = observarPartida(
           encontrada.id,
           (nova) => {
@@ -104,6 +115,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
       ativo = false;
       pararDeObservar();
       pararDeObservarPartida();
+      pararDeObservarPlacar();
     };
   }, [codigo]);
 
@@ -177,6 +189,18 @@ export default function TelaSala({ codigo }: { codigo: string }) {
       );
       if (atualizada) {
         setPartida((atual) => maisRecente(atual, atualizada));
+        if (
+          atualizada.status === "won" &&
+          atualizada.winner_slot === meuJogador.slot
+        ) {
+          try {
+            await somarVitoria(meuJogador.id);
+          } catch {
+            setAvisoJogada(
+              "Você venceu, mas não foi possível atualizar o placar.",
+            );
+          }
+        }
       } else {
         // Outra jogada chegou antes: recarrega o estado real da partida.
         setAvisoJogada(
@@ -254,6 +278,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
             vencedor={partida.status === "won" ? partida.winner_slot : null}
             empate={partida.status === "draw"}
             meuJogadorId={meuJogadorId}
+            placar={placar}
           />
           <Board
             tabuleiro={partida.board}
