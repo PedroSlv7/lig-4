@@ -143,3 +143,29 @@ Sem autenticação, as políticas de RLS liberam leitura, inserção e atualiza�
 - Falha ao gravar uma jogada: a resposta pode ter se perdido com a jogada já gravada, então `TelaSala` recarrega a partida e mostra o aviso.
 - `StatusConexao` mostra "Conectando…", "Conectado" ou "Conexão perdida. Reconectando…" (texto e indicador, não só cor).
 - Teste: `npm run testar:tempo-real` usa dois clientes no Supabase real (propagação da jogada, jogadas simultâneas, estado antigo recusado e recuperação após desconexão). Cria uma sala de teste; como não há `delete` no RLS, ela permanece no banco, sem efeito para o jogo.
+
+## Encerramento e reinício de partida (Issue 12)
+
+- O resultado (vitória ou empate) já aparece nos dois navegadores pelo `IndicadorDeVez`, via `observarPartida`.
+- Quando a partida termina, os dois jogadores veem o botão "Jogar novamente" na `TelaSala`.
+- `iniciarNovaPartida(salaId)` em `src/lib/partidas.ts` cria uma nova linha em `games`. Os valores padrão do banco entregam tabuleiro vazio, `current_turn = 1` (vermelho começa), `move_count = 0` e `status = 'in_progress'`. Se já existe uma partida em andamento na sala, devolve essa, sem criar outra.
+- A sala continua com várias partidas (revanche), e `buscarPartidaDaSala` sempre pega a mais recente. Por isso o outro navegador passa a exibir a nova partida sozinho, e `maisRecente` na `TelaSala` troca de partida comparando `created_at`.
+- Limitação: se os dois jogadores clicarem no mesmo instante, podem ser criadas duas partidas. As telas usam sempre a mais recente, então os dois acabam na mesma. Um índice único parcial em `games (room_id) where status = 'in_progress'` eliminaria o caso, mas exigiria uma nova migration.
+
+## Placar de vitórias (Issue 13)
+
+### Escopo de persistência
+O placar é **por sala**. Não há login, então o jogador só existe dentro da sala (`players.room_id`), e não há como acumular um histórico entre salas diferentes. Cada jogador tem uma linha em `scores` (`player_id`, `room_id`, `wins`), criada com zero vitórias quando ele entra na sala. O placar sobrevive às revanches, pois elas acontecem na mesma sala com os mesmos jogadores, e fica gravado no banco, então recarregar a página não o perde.
+
+### Regras de contagem
+- `src/lib/placar.ts`: `buscarPlacar`, `somarVitoria` e `observarPlacar`.
+- Só o jogador que fez a jogada vencedora soma a vitória, depois que `registrarJogada` confirma a partida como `won`.
+- Uma partida não conta duas vezes: o `UPDATE` de `registrarJogada` só vale para partidas `in_progress`, então apenas uma jogada consegue encerrar a partida, e só o cliente dela recebe a resposta com `won`.
+- Empate não chama `somarVitoria`, então o placar não muda.
+- `somarVitoria` lê `wins` e grava `wins + 1` somente se o valor ainda for o lido (`.eq("wins", atual.wins)`), com até 5 tentativas. Assim gravações simultâneas não se sobrescrevem.
+
+### Sincronização
+`observarPlacar` assina `postgres_changes` de `scores` filtrado por `room_id` e recarrega o placar ao conectar e a cada mudança. O `IndicadorDeVez` mostra as vitórias de cada jogador ao lado do apelido.
+
+### Limitação conhecida
+A soma é feita pelo cliente, depois da jogada gravada. Se a rede cair exatamente entre as duas gravações, a partida fica como vencida e o placar não soma. A tela avisa o vencedor nesse caso. Uma trigger no banco resolveria, mas exigiria nova migration.
