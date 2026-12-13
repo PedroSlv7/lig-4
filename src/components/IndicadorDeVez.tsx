@@ -1,5 +1,5 @@
 import { COR_DO_JOGADOR } from "@/game";
-import type { Jogador, SlotJogador } from "@/types/multiplayer";
+import type { Jogador, Pontuacao, SlotJogador } from "@/types/multiplayer";
 import Disc, { type DiscColor } from "./Disc";
 import styles from "./IndicadorDeVez.module.css";
 
@@ -13,6 +13,7 @@ interface IndicadorDeVezProps {
   vencedor: SlotJogador | null;
   empate: boolean;
   meuJogadorId: string | null;
+  placar: Pontuacao[];
 }
 
 export default function IndicadorDeVez({
@@ -22,6 +23,7 @@ export default function IndicadorDeVez({
   vencedor,
   empate,
   meuJogadorId,
+  placar,
 }: IndicadorDeVezProps) {
   const meuSlot = jogadores.find((j) => j.id === meuJogadorId)?.slot ?? null;
   const nomeDaVez =
@@ -54,6 +56,8 @@ export default function IndicadorDeVez({
         {SLOTS.map((slot) => {
           const jogador = jogadores.find((j) => j.slot === slot);
           const ativo = emAndamento && slot === vezDe;
+          const vitorias =
+            placar.find((p) => p.player_id === jogador?.id)?.wins ?? 0;
           return (
             <li
               key={slot}
@@ -69,6 +73,7 @@ export default function IndicadorDeVez({
                 {jogador && jogador.id === meuJogadorId ? " — você" : ""}
                 {ativo ? " · na vez" : ""}
                 {vencedor === slot ? " · venceu" : ""}
+                {" · " + vitorias + (vitorias === 1 ? " vitória" : " vitórias")}
               </span>
             </li>
           );
