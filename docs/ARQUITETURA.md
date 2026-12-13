@@ -169,3 +169,25 @@ O placar é **por sala**. Não há login, então o jogador só existe dentro da 
 
 ### Limitação conhecida
 A soma é feita pelo cliente, depois da jogada gravada. Se a rede cair exatamente entre as duas gravações, a partida fica como vencida e o placar não soma. A tela avisa o vencedor nesse caso. Uma trigger no banco resolveria, mas exigiria nova migration.
+
+## Saída, desconexão e reconexão de jogadores (Issue 14)
+
+### Detecção
+- `src/lib/presenca.ts`: `observarPresenca(salaId, jogadorId, aoMudar)` usa o Presence do Supabase Realtime, sem tabela e sem migration. Cada jogador entra no canal `presenca-<salaId>` usando o próprio id como chave e avisa a lista de jogadores online a cada mudança.
+- Quando o jogador fecha a aba, sai da página ou perde a conexão, o Realtime o remove da lista. Em queda abrupta (rede ou bateria), a remoção pode levar alguns segundos.
+
+### Comportamento quando um jogador desconecta
+- O outro jogador vê o aviso "<apelido> está desconectado. A partida fica em pausa até ele voltar." e o tabuleiro fica bloqueado.
+- Nada é apagado ou encerrado: partida, tabuleiro, vez e placar continuam no banco. Não há tempo limite nem vitória por abandono (W.O.).
+- O aviso só aparece quando o próprio jogador está online no canal. Se a queda for da conexão dele, quem avisa é o `StatusConexao`, e o aviso do oponente não aparece por engano.
+- Enquanto a sala não tem os dois jogadores, vale a tela de espera, sem aviso de desconexão.
+
+### Reconexão
+- O id do jogador fica no `localStorage` (`lig4:jogador:<CODIGO>`). Ao abrir de novo o link da sala no mesmo navegador, `entrarNaSala` devolve o mesmo jogador, sem criar outro, e o `slot` continua o mesmo (`unique (room_id, slot)`).
+- A partida é lida do banco ao reconectar (`observarPartida` e `maisRecente`), então o tabuleiro e a vez voltam como estavam e a partida não reinicia.
+- Ao voltar, o jogador reaparece no canal e o aviso do oponente some sozinho.
+- Nenhuma partida duplicada: `iniciarNovaPartida` só cria outra quando não há partida em andamento. "Jogar novamente" continua disponível com o oponente fora, e ao voltar ele vê a partida nova.
+
+### Limitações conhecidas
+- Sem login, o jogador só volta pelo mesmo navegador. Se limpar os dados do navegador ou trocar de aparelho, não recupera a vaga, e como os dois `slots` ficam ocupados, ninguém novo consegue entrar na sala.
+- Se um jogador abandonar de vez, o outro pode voltar à tela inicial e criar uma nova sala. O aviso de desconexão é apenas informativo, e a sala antiga fica no banco, sem efeito para o jogo.
