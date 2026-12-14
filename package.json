@@ -12,7 +12,9 @@
     "testar:tempo-real": "node --env-file=.env.local scripts/testar-tempo-real.mjs",
     "testar:jogadas": "node --experimental-strip-types scripts/testar-jogadas.mjs",
     "testar:vitoria": "node --experimental-strip-types scripts/testar-vitoria.mjs",
-    "testar:empate": "node --experimental-strip-types scripts/testar-empate.mjs"
+    "testar:empate": "node --experimental-strip-types scripts/testar-empate.mjs",
+    "testar:fluxo": "node --experimental-strip-types scripts/testar-fluxo-local.mjs",
+    "testar:completo": "node --env-file=.env.local --experimental-strip-types scripts/testar-validacao-completa.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

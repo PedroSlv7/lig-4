@@ -1,8 +1,13 @@
 import type { Vitoria } from "@/game/vitoria";
+import { escolherPartidaMaisRecente } from "@/lib/ordenacao";
 import { getSupabase } from "@/lib/supabase/client";
 import { INTERVALO_CONSULTA_MS, observarRede } from "@/lib/tempoReal";
 import type { EstadoConexao } from "@/types/conexao";
 import type { Partida, SlotJogador, Tabuleiro } from "@/types/multiplayer";
+
+let contadorCanalPartida = 0;
+
+export { escolherPartidaMaisRecente };
 
 function lancarErro(contexto: string, erro: { message: string }): never {
   throw new Error(`${contexto}: ${erro.message}`);
@@ -17,6 +22,7 @@ export async function buscarPartidaDaSala(
     .select()
     .eq("room_id", salaId)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) lancarErro("Não foi possível buscar a partida", error);
@@ -82,7 +88,7 @@ export function observarPartida(
   };
 
   const canal = supabase
-    .channel(`partida-${salaId}`)
+    .channel(`partida-${salaId}-${++contadorCanalPartida}`)
     .on(
       "postgres_changes",
       {

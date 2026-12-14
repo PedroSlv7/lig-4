@@ -97,6 +97,17 @@
   width: 16px;
 }
 
+@media (max-width: 480px) {
+  .page {
+    padding: 20px 14px 36px;
+    gap: 24px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+}
+
 @media (min-width: 860px) {
   .page {
     padding-top: 48px;

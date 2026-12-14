@@ -16,11 +16,12 @@ import {
 import { lerJogadorDaSala, salvarJogadorDaSala } from "@/lib/identidade";
 import {
   buscarPartidaDaSala,
+  escolherPartidaMaisRecente,
   iniciarNovaPartida,
   observarPartida,
   registrarJogada,
 } from "@/lib/partidas";
-import { observarPlacar, somarVitoria } from "@/lib/placar";
+import { buscarPlacar, observarPlacar, somarVitoria } from "@/lib/placar";
 import { observarPresenca } from "@/lib/presenca";
 import {
   buscarJogadores,
@@ -37,16 +38,6 @@ import type {
   Sala,
 } from "@/types/multiplayer";
 import styles from "./page.module.css";
-
-// Evita que uma leitura atrasada sobrescreva um estado mais novo.
-function maisRecente(atual: Partida | null, nova: Partida | null) {
-  if (!nova) return atual;
-  if (!atual) return nova;
-  if (atual.id !== nova.id) {
-    return nova.created_at > atual.created_at ? nova : atual;
-  }
-  return nova.move_count >= atual.move_count ? nova : atual;
-}
 
 export default function TelaSala({ codigo }: { codigo: string }) {
   const [sala, setSala] = useState<Sala | null>(null);
@@ -79,14 +70,16 @@ export default function TelaSala({ codigo }: { codigo: string }) {
           return;
         }
 
-        const [lista, partidaInicial] = await Promise.all([
+        const [lista, partidaInicial, placarInicial] = await Promise.all([
           buscarJogadores(encontrada.id),
           buscarPartidaDaSala(encontrada.id),
+          buscarPlacar(encontrada.id),
         ]);
         if (!ativo) return;
         setSala(encontrada);
         setJogadores(lista);
         setPartida(partidaInicial);
+        setPlacar(placarInicial);
         setCarregando(false);
 
         pararDeObservar = observarJogadores(encontrada.id, (nova) => {
@@ -98,7 +91,19 @@ export default function TelaSala({ codigo }: { codigo: string }) {
         pararDeObservarPartida = observarPartida(
           encontrada.id,
           (nova) => {
-            if (ativo) setPartida((atual) => maisRecente(atual, nova));
+            if (!ativo) return;
+            setPartida((atual) => {
+              const proxima = escolherPartidaMaisRecente(atual, nova);
+              if (
+                proxima &&
+                atual &&
+                (proxima.id !== atual.id ||
+                  proxima.move_count !== atual.move_count)
+              ) {
+                setAvisoJogada("");
+              }
+              return proxima;
+            });
           },
           (estado) => {
             if (ativo) setConexao(estado);
@@ -131,7 +136,12 @@ export default function TelaSala({ codigo }: { codigo: string }) {
       );
       salvarJogadorDaSala(codigo, jogador.id);
       setMeuJogadorId(jogador.id);
-      setJogadores(await buscarJogadores(jogador.room_id));
+      const [listaJogadores, placarAtual] = await Promise.all([
+        buscarJogadores(jogador.room_id),
+        buscarPlacar(jogador.room_id),
+      ]);
+      setJogadores(listaJogadores);
+      setPlacar(placarAtual);
       return null;
     } catch (falha) {
       if (falha instanceof ErroEntradaSala) {
@@ -158,10 +168,17 @@ export default function TelaSala({ codigo }: { codigo: string }) {
   );
   const oponente =
     jogadores.find((j) => meuJogador && j.slot !== meuJogador.slot) ?? null;
-  const euOnline = meuJogador !== null && online.includes(meuJogador.id);
+  const euOnline =
+    meuJogador !== null &&
+    conexao === "conectado" &&
+    online.includes(meuJogador.id);
   const oponenteDesconectado = Boolean(
     salaCompleta && oponente && euOnline && !online.includes(oponente.id),
   );
+  const celulasVencedoras =
+    partida?.status === "won"
+      ? (verificarVitoria(partida.board)?.celulas ?? [])
+      : [];
   const salaId = sala?.id ?? null;
   const meuId = meuJogador?.id ?? null;
 
@@ -171,7 +188,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
   }, [salaId, meuId]);
 
   async function aoSelecionarColuna(coluna: number) {
-    if (!partida || !meuJogador || jogando) return;
+    if (!partida || !meuJogador || jogando || oponenteDesconectado) return;
 
     const resultado = jogar(
       {
@@ -203,13 +220,14 @@ export default function TelaSala({ codigo }: { codigo: string }) {
         empate,
       );
       if (atualizada) {
-        setPartida((atual) => maisRecente(atual, atualizada));
+        setPartida((atual) => escolherPartidaMaisRecente(atual, atualizada));
         if (
           atualizada.status === "won" &&
           atualizada.winner_slot === meuJogador.slot
         ) {
           try {
             await somarVitoria(meuJogador.id);
+            setPlacar(await buscarPlacar(partida.room_id));
           } catch {
             setAvisoJogada(
               "Você venceu, mas não foi possível atualizar o placar.",
@@ -222,7 +240,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
           "A partida mudou antes da sua jogada. Confira o tabuleiro e tente de novo.",
         );
         const recarregada = await buscarPartidaDaSala(partida.room_id);
-        setPartida((atual) => maisRecente(atual, recarregada));
+        setPartida((atual) => escolherPartidaMaisRecente(atual, recarregada));
       }
     } catch {
       setAvisoJogada(
@@ -231,7 +249,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
       // A resposta pode ter se perdido com a jogada já gravada: confere o estado real.
       try {
         const recarregada = await buscarPartidaDaSala(partida.room_id);
-        setPartida((atual) => maisRecente(atual, recarregada));
+        setPartida((atual) => escolherPartidaMaisRecente(atual, recarregada));
       } catch {
         // Sem rede: a reconexão recarrega a partida.
       }
@@ -246,13 +264,18 @@ export default function TelaSala({ codigo }: { codigo: string }) {
     setAvisoJogada("");
     try {
       const nova = await iniciarNovaPartida(partida.room_id);
-      setPartida((atual) => maisRecente(atual, nova));
+      setPartida((atual) => escolherPartidaMaisRecente(atual, nova));
     } catch {
       setAvisoJogada("Não foi possível iniciar uma nova partida. Tente de novo.");
     } finally {
       setReiniciando(false);
     }
   }
+
+  const linkSala =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/sala/${sala?.code ?? codigo}`
+      : `/sala/${sala?.code ?? codigo}`;
 
   return (
     <main className={styles.page}>
@@ -274,7 +297,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
         <>
           <SalaEspera
             codigo={sala.code}
-            link={`${window.location.origin}/sala/${sala.code}`}
+            link={linkSala}
             jogadores={jogadores}
             meuJogadorId={meuJogadorId}
           />
@@ -286,6 +309,12 @@ export default function TelaSala({ codigo }: { codigo: string }) {
 
       {sala && partida && salaCompleta && (
         <>
+          {!euSouJogador && (
+            <p role="status" className={styles.aviso}>
+              Esta sala já está completa. Você está acompanhando a partida como
+              espectador.
+            </p>
+          )}
           <IndicadorDeVez
             jogadores={jogadores}
             vezDe={partida.current_turn}
@@ -305,6 +334,7 @@ export default function TelaSala({ codigo }: { codigo: string }) {
             tabuleiro={partida.board}
             aoSelecionarColuna={euSouJogador ? aoSelecionarColuna : undefined}
             desabilitado={!minhaVez || jogando || oponenteDesconectado}
+            celulasVencedoras={celulasVencedoras}
           />
           {euSouJogador && partida.status !== "in_progress" && (
             <button

@@ -1,5 +1,6 @@
-import Disc, { type DiscColor } from "./Disc";
+import type { CelulaVencedora } from "@/game";
 import type { Celula, Tabuleiro } from "@/types/multiplayer";
+import Disc, { type DiscColor } from "./Disc";
 import styles from "./Board.module.css";
 
 export const COLUNAS = 7;
@@ -25,6 +26,8 @@ type BoardProps = {
   aoSelecionarColuna?: (coluna: number) => void;
   /** Bloqueia a seleção (ex.: não é a vez do jogador). */
   desabilitado?: boolean;
+  /** Posições das 4 peças da sequência vencedora, para destaque visual. */
+  celulasVencedoras?: CelulaVencedora[];
   rotulo?: string;
 };
 
@@ -32,10 +35,15 @@ export default function Board({
   tabuleiro = TABULEIRO_VAZIO,
   aoSelecionarColuna,
   desabilitado = false,
+  celulasVencedoras = [],
   rotulo = "Tabuleiro do Lig-4 com 7 colunas e 6 linhas",
 }: BoardProps) {
   const colunas = Array.from({ length: COLUNAS }, (_, c) => c);
   const linhas = Array.from({ length: LINHAS }, (_, l) => l);
+  const temVitoria = celulasVencedoras.length > 0;
+  const mapaVitoria = new Set(
+    celulasVencedoras.map((cel) => `${cel.linha}:${cel.coluna}`),
+  );
 
   return (
     <div className={styles.tabuleiro} role="group" aria-label={rotulo}>
@@ -45,11 +53,23 @@ export default function Board({
 
         const celulas = (
           <span className={styles.celulas}>
-            {valores.map((valor, l) => (
-              <span key={l} className={styles.celula}>
-                <Disc color={COR_POR_CELULA[valor]} />
-              </span>
-            ))}
+            {valores.map((valor, l) => {
+              const vencedora = mapaVitoria.has(`${l}:${c}`);
+              const atenuada = temVitoria && valor !== 0 && !vencedora;
+              const classeCelula = [
+                styles.celula,
+                vencedora ? styles.vencedora : "",
+                atenuada ? styles.atenuada : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+
+              return (
+                <span key={l} className={classeCelula}>
+                  <Disc color={COR_POR_CELULA[valor]} />
+                </span>
+              );
+            })}
           </span>
         );
 

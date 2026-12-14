@@ -191,3 +191,18 @@ A soma é feita pelo cliente, depois da jogada gravada. Se a rede cair exatament
 ### Limitações conhecidas
 - Sem login, o jogador só volta pelo mesmo navegador. Se limpar os dados do navegador ou trocar de aparelho, não recupera a vaga, e como os dois `slots` ficam ocupados, ninguém novo consegue entrar na sala.
 - Se um jogador abandonar de vez, o outro pode voltar à tela inicial e criar uma nova sala. O aviso de desconexão é apenas informativo, e a sala antiga fica no banco, sem efeito para o jogo.
+
+## Validação completa e correções (Issue 15)
+
+### Falhas encontradas e corrigidas
+- **Colisão de canais Realtime em remontagens rápidas (React Strict Mode)**: `observarJogadores`, `observarPartida` e `observarPlacar` usavam nomes fixos de canal, o que podia encerrar a assinatura recém-criada quando `removeChannel` assíncrono concluía após a remontagem. Cada assinatura `postgres_changes` passou a usar um identificador único por instância, e `observarPresenca` aguarda a remoção de um canal anterior com o mesmo tópico `presenca-<salaId>` antes de assinar novamente.
+- **Sincronização do placar e da sala de espera após quedas de rede**: `TelaSala` passou a buscar o placar já no carregamento inicial, ao entrar pelo link direto e logo após `somarVitoria`. `observarJogadores` e `observarPlacar` ganharam recarregamento ao voltar a rede/aba (`observarRede`) e consulta periódica reserva enquanto desconectados.
+- **Falso aviso de oponente desconectado durante queda local**: `oponenteDesconectado` agora exige `conexao === "conectado"` e `observarPresenca` limpa o estado online ao receber o evento `offline`.
+- **Ordenação determinística de partidas e limpeza de avisos**: `escolherPartidaMaisRecente` (`src/lib/ordenacao.ts`) compara timestamps normalizados com desempate determinístico por `id` (alinhado ao `.order("id", { ascending: false })` em `buscarPartidaDaSala`), e avisos antigos de jogada são limpos quando uma nova jogada ou revanche chega.
+- **Feedback visual de vitória e modo espectador**: o `Board` destaca as 4 peças da sequência vencedora sem esmaecer o tabuleiro inteiro fora da vez; visitantes que abrem uma sala já completa veem aviso de modo espectador.
+- **Colar código e copiar link em rede local**: o campo de código na tela inicial aceita colar códigos com espaços/hífens (sem corte prematuro por `maxLength`), e `SalaEspera` inclui fallback de cópia para acessos HTTP em rede local (`http://192.168.x.x`), onde `navigator.clipboard` não está disponível.
+- **Responsividade em telas menores**: ajustes para telas estreitas (`320px–480px`) e paisagem curta (`max-height: 560px`) em `MatchActions`, `EntrarNaSala`, `SalaEspera`, `IndicadorDeVez`, `Board` e `TelaSala` (quebra limpa de linha, centralização do tabuleiro, quebra de apelidos longos e redução de espaçamentos).
+
+### Scripts de validação
+- `npm run testar:fluxo` (`scripts/testar-fluxo-local.mjs`): valida localmente alternância de turnos, coluna cheia, vitórias nas quatro direções com células exatas, empate em 42 jogadas, vitória na última casa e `escolherPartidaMaisRecente`.
+- `npm run testar:completo` (`scripts/testar-validacao-completa.mjs`): valida ponta a ponta contra o Supabase real com dois clientes independentes (criação e entrada em sala, bloqueio de 3º jogador, presença/desconexão/reconexão, turnos, vitórias vertical/horizontal/diagonais, placar sincronizado, empate em 42 jogadas e reinício).

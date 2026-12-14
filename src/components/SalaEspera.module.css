@@ -18,9 +18,9 @@
 }
 
 .codigo {
-  font-size: clamp(2rem, 9vw, 3rem);
+  font-size: clamp(1.75rem, 8vw, 3rem);
   font-weight: 700;
-  letter-spacing: 0.25em;
+  letter-spacing: 0.2em;
 }
 
 .acoes {
@@ -67,6 +67,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  overflow-wrap: anywhere;
 }
 
 .peca {

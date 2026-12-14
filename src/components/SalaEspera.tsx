@@ -38,7 +38,21 @@ export default function SalaEspera({
 
   async function copiar(texto: string, descricao: string) {
     try {
-      await navigator.clipboard.writeText(texto);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(texto);
+      } else {
+        // Fallback para acesso em rede local sem HTTPS (ex.: http://192.168.x.x).
+        const area = document.createElement("textarea");
+        area.value = texto;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        const copiou = document.execCommand("copy");
+        document.body.removeChild(area);
+        if (!copiou) throw new Error("copy_failed");
+      }
       setAviso(`${descricao} copiado.`);
     } catch {
       setAviso("Não foi possível copiar. Selecione e copie manualmente.");
